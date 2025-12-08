@@ -5,6 +5,7 @@ from rest_framework import serializers
 from .models import Match, MatchPlayer, PlayerAvailability
 from apps.authentication.serializers import UserSerializer
 from apps.turfs.serializers import TurfSerializer, TurfSlotSerializer
+from apps.turfs.models import TurfSlot
 
 
 class MatchPlayerSerializer(serializers.ModelSerializer):

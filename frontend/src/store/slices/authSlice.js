@@ -9,16 +9,49 @@ export const getProfile = createAsyncThunk('auth/getProfile', async () => {
     return response;
 });
 
-export const login = createAsyncThunk('auth/login', async (credentials, { dispatch }) => {
-    const response = await authService.login(credentials);
-    dispatch(getProfile());
-    return response;
+export const login = createAsyncThunk('auth/login', async (credentials, { dispatch, rejectWithValue }) => {
+    try {
+        const response = await authService.login(credentials);
+        dispatch(getProfile());
+        return response;
+    } catch (error) {
+        if (error.response && error.response.data) {
+            const errorData = error.response.data;
+            return rejectWithValue(errorData.error || errorData.detail || 'Login failed. Please check your credentials.');
+        }
+        return rejectWithValue(error.message || 'Login failed. Please try again.');
+    }
 });
 
-export const register = createAsyncThunk('auth/register', async (userData, { dispatch }) => {
-    const response = await authService.register(userData);
-    dispatch(getProfile());
-    return response;
+export const register = createAsyncThunk('auth/register', async (userData, { dispatch, rejectWithValue }) => {
+    try {
+        const response = await authService.register(userData);
+        dispatch(getProfile());
+        return response;
+    } catch (error) {
+        // Extract detailed error message from the response
+        if (error.response && error.response.data) {
+            // Handle different error formats from the backend
+            const errorData = error.response.data;
+
+            // If there are field-specific errors (e.g., {username: ["..."], email: ["..."]})
+            if (typeof errorData === 'object' && !errorData.error && !errorData.detail) {
+                const errorMessages = Object.entries(errorData)
+                    .map(([field, messages]) => {
+                        const fieldName = field.charAt(0).toUpperCase() + field.slice(1).replace('_', ' ');
+                        return `${fieldName}: ${Array.isArray(messages) ? messages.join(', ') : messages}`;
+                    })
+                    .join('. ');
+                return rejectWithValue(errorMessages);
+            }
+
+            // If there's a general error or detail message
+            return rejectWithValue(errorData.error || errorData.detail || 'Registration failed. Please try again.');
+        }
+
+        // Fallback to generic message
+        return rejectWithValue(error.message || 'Registration failed. Please try again.');
+    }
 });
 
 export const logout = createAsyncThunk('auth/logout', async () => {
@@ -52,7 +85,7 @@ const authSlice = createSlice({
             })
             .addCase(login.rejected, (state, action) => {
                 state.loading = false;
-                state.error = action.error.message;
+                state.error = action.payload || action.error.message;
             })
             // Register
             .addCase(register.pending, (state) => {
@@ -66,7 +99,7 @@ const authSlice = createSlice({
             })
             .addCase(register.rejected, (state, action) => {
                 state.loading = false;
-                state.error = action.error.message;
+                state.error = action.payload || action.error.message;
             })
             // Get Profile
             .addCase(getProfile.fulfilled, (state, action) => {

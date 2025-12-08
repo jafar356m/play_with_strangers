@@ -32,7 +32,7 @@ export const matchService = {
 
     async getMyMatches(status = null) {
         const params = status ? `?status=${status}` : '';
-        const response = await api.get(`/matches/my-matches/${params}`);
+        const response = await api.get(`/matches/my-matches${params}`);
         return response.data;
     },
 

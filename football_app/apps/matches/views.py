@@ -188,14 +188,18 @@ class MyMatchesView(generics.ListAPIView):
     permission_classes = (IsAuthenticated,)
     
     def get_queryset(self):
+        from django.db.models import Q
         user = self.request.user
         
-        # Get matches where user is host or player
+        # Get matches where user is player (via MatchPlayer)
         match_ids = MatchPlayer.objects.filter(player=user).values_list('match_id', flat=True)
         
-        queryset = Match.objects.filter(id__in=match_ids).select_related(
+        # Get matches where user is host OR player
+        queryset = Match.objects.filter(
+            Q(id__in=match_ids) | Q(host=user)
+        ).select_related(
             'host', 'turf', 'slot'
-        ).prefetch_related('players')
+        ).prefetch_related('players').distinct()
         
         # Filter by status
         status_filter = self.request.query_params.get('status', None)

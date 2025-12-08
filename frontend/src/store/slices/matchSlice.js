@@ -24,10 +24,16 @@ export const joinMatch = createAsyncThunk('matches/joinMatch', async ({ matchId,
     return response;
 });
 
+export const fetchMyMatches = createAsyncThunk('matches/fetchMyMatches', async (status) => {
+    const response = await matchService.getMyMatches(status);
+    return response;
+});
+
 const matchSlice = createSlice({
     name: 'matches',
     initialState: {
         matches: [],
+        myMatches: [],
         currentMatch: null,
         loading: false,
         error: null,
@@ -58,6 +64,18 @@ const matchSlice = createSlice({
             })
             .addCase(joinMatch.fulfilled, (state, action) => {
                 state.currentMatch = action.payload.match;
+            })
+            .addCase(fetchMyMatches.pending, (state) => {
+                state.loading = true;
+                state.error = null;
+            })
+            .addCase(fetchMyMatches.fulfilled, (state, action) => {
+                state.loading = false;
+                state.myMatches = action.payload;
+            })
+            .addCase(fetchMyMatches.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message;
             });
     },
 });
